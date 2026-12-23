@@ -1,0 +1,14 @@
+# render working folders
+/k/
+/c/
+/g/
+/p/
+/o/
+/fonts/
+/v/
+/music.mp3
+*.mp4
+__pycache__/
+node_modules/
+*.log
+.env*
