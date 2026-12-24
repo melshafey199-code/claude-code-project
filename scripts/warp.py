@@ -59,14 +59,15 @@ def load(n,sc):
     return np.stack([k[0].astype(np.uint8) for k in ks]),np.stack([k[1][0] for k in ks]),np.stack([k[1][1] for k in ks]),ks[0][1][2],np.stack([k[2] for k in ks]),np.stack([k[3] for k in ks])
 if __name__=='__main__':
     n=sys.argv[1]; sc=Sc(f"../k/{n[0]}{'d' if S[n][8] else ''}.npz"); ks=load(n,sc); N=int(S[n][1]*FPS)
-    if len(sys.argv)>2:
+    a,b=(.25,1) if n=='B1' else (0,1)  # B1: start clear of the wall edge
+    if len(sys.argv)>2 and sys.argv[2]!='part':
         for fr in map(float,sys.argv[2].split(',')):
             t=time.time(); o=frame(sc,ks,cam(n,fr),fr,2); print(time.time()-t); cv2.imwrite(f'../p/w_{n}_{fr}.png',o.astype(np.uint8))
         sys.exit()
-    os.makedirs('../c',exist_ok=True); part=f'../c/{n}.part.mp4'
+    os.makedirs('../c',exist_ok=True); tag=n if len(sys.argv)<4 else f'{n}_p{sys.argv[3]}'; part=f'../c/{tag}.part.mp4'
     ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-c:v','libx264','-threads','1','-preset','fast','-crf','12','-pix_fmt','yuv420p',part],stdin=subprocess.PIPE)
     rng=np.random.default_rng(1)
-    for j in range(N):
-        fr=j/(N-1); o=frame(sc,ks,cam(n,fr),fr,2)+rng.random((H,W,1),np.float32)-.5; ff.stdin.write(np.clip(o+.5,0,255).astype(np.uint8).tobytes())
+    for j in (range(N) if len(sys.argv)<4 else range(int(sys.argv[3])*N//4,(int(sys.argv[3])+1)*N//4)):
+        fr=a+(b-a)*j/(N-1); o=frame(sc,ks,cam(n,fr),fr,2)+rng.random((H,W,1),np.float32)-.5; ff.stdin.write(np.clip(o+.5,0,255).astype(np.uint8).tobytes())
         if j%24==0: print(n,j,N,flush=True)
-    ff.stdin.close(); ff.wait(); os.rename(part,f'../c/{n}.mp4'); print('OK',n)
+    ff.stdin.close(); ff.wait(); os.rename(part,f'../c/{tag}.mp4'); print('OK',n)
