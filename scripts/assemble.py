@@ -15,5 +15,7 @@ inp=[];f='';t=segs[0][1];last='[0]'
 for i,(n,d) in enumerate(segs):
     inp+=['-i',f'../g/{n}.mp4']
     if i: f+=f"{last}[{i}]xfade=transition=fade:duration=0.5:offset={t-.5:.3f}[x{i}];"; last=f'[x{i}]'; t+=d-.5
+LOGO='../o/logo.png'; has=os.path.exists(LOGO)
+if has: f+=f"[{len(segs)+1}]scale=190:-1[lg];{last}[lg]overlay=44:34[wm];"; last="[wm]"
 f+=f"{last}fade=in:0:12,fade=out:st={t-.8:.3f}:d=0.8,format=yuv420p[v];[{len(segs)}:a]atrim=0:{t:.3f},afade=in:d=0.5,afade=out:st={t-3:.3f}:d=3,loudnorm=I=-16:TP=-1.5,aresample=48000[a]"
-sp.run(['ffmpeg','-y','-loglevel','error',*inp,'-i','../music.mp3','-filter_complex',f,'-map','[v]','-map','[a]','-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',sys.argv[1]],check=True); print(t)
+sp.run(['ffmpeg','-y','-loglevel','error',*inp,'-i','../music.mp3',*(['-i',LOGO] if has else []),'-filter_complex',f,'-map','[v]','-map','[a]','-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',sys.argv[1]],check=True); print(t)
